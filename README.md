@@ -2,6 +2,8 @@
 
 ## 🆕 Nova versão do site
 
+**Acesse:** https://sistema-precificacao-imobiliaria-ia.vercel.app/
+
 A pasta [`web/`](web/) tem uma versão nova, em HTML puro, com planta que muda conforme as escolhas, faixa de preço e comparação entre bairros. O cálculo roda no navegador e o modelo é uma regressão linear. Para publicar na Vercel, use `web` como **Root Directory**. Veja [`web/README.md`](web/README.md).
 
 ## 🚀 Demonstração Direta
