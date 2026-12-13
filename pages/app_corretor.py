@@ -18,8 +18,8 @@ try:
     COLUNAS_ESPERADAS = [
         "area_m2", "quartos", "banheiros", "garagem", "idade_do_imovel",
         "latitude", "longitude", "seguranca",
-        "bairro_Vila Nobre", "bairro_Jardim Sul",
-        "bairro_Bairro Industrial", "bairro_Centro"
+        "bairro_Centro", "bairro_Jardim Sul",
+        "bairro_Vila Nobre", "bairro_Zona Leste"
     ]
 
 except Exception as e:
@@ -41,10 +41,6 @@ def prever_preco(dados_entrada):
 
     # Remover a coluna original
     df = df.drop(columns=["bairro"])
-
-    # Remover "bairro_Zona Leste" para evitar multicolinearidade
-    if "bairro_Zona Leste" in df.columns:
-        df = df.drop(columns=["bairro_Zona Leste"])
 
     # Garante todas as colunas esperadas
     for col in COLUNAS_ESPERADAS:

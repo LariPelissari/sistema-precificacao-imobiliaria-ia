@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Planta e preço</title>
+<meta name="claude:search" content="Simulador de preço de imóveis em português, com planta baixa que muda conforme área, quartos, banheiros e vagas. Mostra faixa de preço, o que pesa no valor e a comparação entre bairros. Usa dados sintéticos, feito para estudo.">
+<meta name="description" content="Estime o preço de um imóvel e veja o que pesa no valor. Projeto acadêmico com dados sintéticos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: controles à esquerda; planta e preço fixos à direita; explicações abaixo */
+:root{
+  --fundo:#fbf3f5; --papel:#ffffff; --tinta:#2a1420; --suave:#735966; --linha:#ead3dc;
+  --rosa:#b8155a; --vinho:#551035; --sobre-vinho:#fff3f7; --sobre-vinho-suave:#e4b7cb;
+  --comodo:#fce4ec; --parede:#551035; --sobe:#146c4e; --desce:#b3341f;
+  --titulo:'Bricolage Grotesque',system-ui,sans-serif; --texto:'Figtree',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fundo:#180b12; --papel:#24111b; --tinta:#f8e9ef; --suave:#bf9dac; --linha:#442534;
+  --rosa:#ff6fa5; --vinho:#4a1032; --comodo:#3a1829; --parede:#f2b8cf; --sobe:#6fd6ab; --desce:#ff9a85; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --fundo:#180b12; --papel:#24111b; --tinta:#f8e9ef; --suave:#bf9dac; --linha:#442534;
+  --rosa:#ff6fa5; --vinho:#4a1032; --comodo:#3a1829; --parede:#f2b8cf; --sobe:#6fd6ab; --desce:#ff9a85; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 var(--texto)}
+.pagina{max-width:1160px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:var(--titulo);line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,4.5vw,3.25rem);font-weight:700;letter-spacing:-.025em;color:var(--vinho)}
+:root[data-theme="dark"] h1{color:var(--tinta)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) h1{color:var(--tinta)}}
+h2{font-size:1.5rem;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.intro{color:var(--suave);max-width:62ch;margin-top:10px}
+.grade{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;margin-top:28px;align-items:start}
+form{display:grid;gap:22px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend,.rotulo{font-weight:600;padding:0;margin-bottom:8px}
+.linha-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+output.valor{font:700 1.25rem var(--titulo);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--rosa);height:32px;margin:0}
+.opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.opcoes label{flex:1 1 52px;position:relative}
+.opcoes input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opcoes span{display:block;text-align:center;padding:9px 12px;border:1.5px solid var(--linha);border-radius:10px;background:var(--papel);font-weight:500;white-space:nowrap}
+.opcoes input:checked+span{background:var(--rosa);border-color:var(--rosa);color:var(--papel);font-weight:600}
+.opcoes input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+.bairros label{flex:1 1 130px}
+.painel{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--papel);border:1px solid var(--linha);border-radius:22px;overflow:hidden}
+.planta{padding:18px 18px 6px}
+.planta svg{display:block;width:100%;height:auto}
+.planta rect,.planta path,.planta line{transition:all .35s ease}
+svg text{font-family:var(--texto);fill:var(--suave);font-size:13px}
+.preco{background:var(--vinho);color:var(--sobre-vinho);padding:22px 24px 24px}
+.preco strong{display:block;font:700 clamp(2.2rem,5vw,3.4rem)/1.1 var(--titulo);letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+.preco p{color:var(--sobre-vinho-suave)}
+.preco p b{color:var(--sobre-vinho);font-weight:600}
+.alerta{margin-top:8px}
+section{margin-top:56px}
+section>p{color:var(--suave);max-width:65ch;margin-top:6px}
+.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+ul{list-style:none;padding:0;margin:18px 0 0}
+.fator{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 7.5rem;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linha)}
+.trilho{position:relative;height:12px}
+.trilho::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1.5px;background:var(--suave)}
+.trilho i{position:absolute;top:0;bottom:0;transition:all .35s}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.mais{color:var(--sobe)}.menos{color:var(--desce)}
+.bairro{width:100%;display:grid;gap:5px;background:none;border:0;border-radius:8px;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.bairro:focus-visible{outline:3px solid var(--tinta)}
+.bairro span{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.bairro i{display:block;height:10px;border-radius:5px;background:var(--linha);transition:width .35s}
+.bairro[aria-pressed=true]{font-weight:600}
+.bairro[aria-pressed=true] i{background:var(--rosa)}
+.barra-movel{display:none}
+footer{margin-top:56px;border-top:1px solid var(--linha);padding-top:20px;color:var(--suave);display:grid;gap:8px;max-width:70ch}
+footer a{color:var(--rosa);font-weight:600}
+@media (max-width:820px){
+  .grade,.duas{grid-template-columns:minmax(0,1fr)}
+  .painel{position:static}
+  .barra-movel{display:flex;justify-content:space-between;align-items:center;gap:12px;position:fixed;left:0;right:0;bottom:0;background:var(--vinho);color:var(--sobre-vinho);z-index:5;
+    padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .barra-movel b{font:700 1.4rem var(--titulo);font-variant-numeric:tabular-nums}
+  .barra-movel.oculta{display:none}
+  .pagina{padding-block:24px 96px}
+  svg text{font-size:22px}
+  .fator{grid-template-columns:minmax(0,1fr) 60px 7rem;font-size:.92rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="pagina">
+  <header>
+    <h1>Quanto vale este imóvel?</h1>
+    <p class="intro">Ajuste as características e veja a planta e o preço mudarem. Os dados são sintéticos, criados para um estudo de pós-graduação, então o valor não serve como avaliação real.</p>
+  </header>
+
+  <div class="grade">
+    <form id="form" onsubmit="return false">
+      <fieldset class="bairros"><legend>Bairro</legend><div class="opcoes" id="op-bairro"></div></fieldset>
+      <div>
+        <div class="linha-topo"><label class="rotulo" for="area">Área</label><output class="valor" id="v-area" for="area"></output></div>
+        <input type="range" id="area" name="area" min="25" max="210" value="90">
+      </div>
+      <fieldset><legend>Quartos</legend><div class="opcoes" id="op-quartos"></div></fieldset>
+      <fieldset><legend>Banheiros</legend><div class="opcoes" id="op-banheiros"></div></fieldset>
+      <fieldset><legend>Vagas de garagem</legend><div class="opcoes" id="op-garagem"></div></fieldset>
+      <div>
+        <div class="linha-topo"><label class="rotulo" for="idade">Idade do imóvel</label><output class="valor" id="v-idade" for="idade"></output></div>
+        <input type="range" id="idade" name="idade" min="0" max="49" value="5">
+      </div>
+      <fieldset><legend>Segurança da região</legend><div class="opcoes" id="op-seguranca"></div></fieldset>
+    </form>
+
+    <div class="painel" id="painel">
+      <div class="planta"><svg id="planta" viewBox="0 0 600 350" role="img"></svg></div>
+      <div class="preco" aria-live="polite">
+        <p>Preço estimado</p>
+        <strong id="preco">…</strong>
+        <p id="faixa"></p>
+        <p id="m2"></p>
+        <p class="alerta" id="alerta" hidden>Essa combinação fica abaixo de qualquer preço visto no treino. Não confie neste valor.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="duas">
+    <section>
+      <h2>O que pesa neste preço</h2>
+      <p id="ref"></p>
+      <ul id="fatores"></ul>
+    </section>
+    <section>
+      <h2>O mesmo imóvel em outro bairro</h2>
+      <p>Toque em um bairro para trocar.</p>
+      <ul id="comparar"></ul>
+    </section>
+  </div>
+
+  <footer>
+    <p id="qualidade"></p>
+    <p>A planta é um desenho ilustrativo. Projeto de Larissa Pelissari. <a href="https://github.com/LariPelissari/sistema-precificacao-imobiliaria-ia" target="_blank" rel="noopener">Ver o código no GitHub</a></p>
+  </footer>
+</main>
+<div class="barra-movel" id="barra" aria-hidden="true"><span>Preço estimado</span><b id="preco-movel"></b></div>
+
+<script>
+const MODELO = {"base": -43310.8494126685, "coef": {"area_m2": 5237.160071732321, "quartos": 35843.154119286446, "banheiros": 5697.7405509319815, "garagem": 28121.815463732593, "idade_do_imovel": -1569.8026414437409, "seguranca": 74657.04312978174}, "bairros": {"Bairro Industrial": -194461.44622598245, "Centro": -62125.30242319274, "Jardim Sul": 66698.39617309812, "Vila Nobre": 257759.02500561991, "Zona Leste": -67870.67252954267}, "media": {"area_m2": 95.14111053180397, "quartos": 2.556308654848801, "banheiros": 2.0036496350364965, "garagem": 1.388946819603754, "idade_do_imovel": 24.2007299270073, "seguranca": 2.102189781021898}, "precoMedio": 758583.4292909281, "precoMinimo": 243278.1, "margem80": 107005.13108191686, "erroMedio": 68464.10602716157, "r2": 0.88754201397451, "n": 1918};
+const $ = id => document.getElementById(id);
+const reais = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const mil = v => reais(Math.round(v/1000)*1000);
+
+function opcoes(nome, itens, inicial){
+  $('op-'+nome).innerHTML = itens.map(([v,t]) =>
+    `<label><input type="radio" id="${nome}-${v}" name="${nome}" value="${v}"${v==inicial?' checked':''}><span>${t}</span></label>`).join('');
+}
+const nomes = Object.keys(MODELO.bairros);
+opcoes('bairro', nomes.map(n=>[n,n]), 'Centro');
+opcoes('quartos', [1,2,3,4].map(n=>[n,n]), 2);
+opcoes('banheiros', [1,2,3].map(n=>[n,n]), 2);
+opcoes('garagem', [0,1,2,3].map(n=>[n,n]), 1);
+opcoes('seguranca', [[1,'Baixa'],[2,'Média'],[3,'Alta']], 2);
+
+const ler = () => {
+  const f = new FormData($('form'));
+  return {bairro:f.get('bairro'), area_m2:+f.get('area'), quartos:+f.get('quartos'), banheiros:+f.get('banheiros'),
+          garagem:+f.get('garagem'), idade_do_imovel:+f.get('idade'), seguranca:+f.get('seguranca')};
+};
+const prever = d => Object.entries(MODELO.coef).reduce((s,[k,c]) => s + c*d[k], MODELO.base + MODELO.bairros[d.bairro]);
+
+function desenhar(d){
+  const k = 24, w = Math.sqrt(d.area_m2*1.5)*k, h = Math.sqrt(d.area_m2/1.5)*k;
+  const gw = d.garagem ? 100 : 0, x = (600 - w - gw)/2 + gw, y = (300 - h)/2 + 12;
+  const sala = (rx,ry,rw,rh,nome) =>
+    `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" style="fill:var(--comodo);stroke:var(--parede);stroke-width:2"/>` +
+    (rw > nome.length*(innerWidth<=820?12:7) && rh > (innerWidth<=820?28:20) ? `<text x="${rx+rw/2}" y="${ry+rh/2+4}" text-anchor="middle">${nome}</text>` : '');
+  let s = '';
+  const wq = w*.45, cols = d.quartos > 3 ? 2 : 1, lin = d.quartos/cols;
+  for(let i=0;i<d.quartos;i++)
+    s += sala(x + (i%cols)*wq/cols, y + Math.floor(i/cols)*h/lin, wq/cols, h/lin, cols>1?'Qto':'Quarto');
+  const hb = h*.34;
+  s += sala(x+wq, y, w-wq, h-hb, innerWidth<=820?'Sala':'Sala e cozinha');
+  for(let i=0;i<d.banheiros;i++)
+    s += sala(x+wq+i*(w-wq)/d.banheiros, y+h-hb, (w-wq)/d.banheiros, hb, 'Banho');
+  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill:none;stroke:var(--parede);stroke-width:6"/>`;
+  for(let i=0;i<d.garagem;i++){
+    const cy = y + h - 52 - i*58;
+    s += `<rect x="${x-92}" y="${cy}" width="80" height="52" rx="4" style="fill:none;stroke:var(--suave);stroke-dasharray:5 4"/>
+          <rect x="${x-82}" y="${cy+12}" width="60" height="28" rx="11" style="fill:var(--rosa);opacity:.75"/>`;
+  }
+  const by = y + h + 20;
+  s += `<path d="M${x} ${by-6}v12M${x} ${by}h${w}M${x+w} ${by-6}v12" style="fill:none;stroke:var(--suave);stroke-width:1.5"/>
+        <text x="${x+w/2}" y="${by+20}" text-anchor="middle">${d.area_m2} m²</text>`;
+  $('planta').innerHTML = s;
+  $('planta').setAttribute('aria-label', `Planta ilustrativa: ${d.area_m2} m², ${d.quartos} quartos, ${d.banheiros} banheiros, ${d.garagem} vagas`);
+}
+
+function atualizar(){
+  const d = ler(), p = prever(d), fora = p < MODELO.precoMinimo;
+  $('v-area').textContent = d.area_m2 + ' m²';
+  $('v-idade').textContent = d.idade_do_imovel === 0 ? 'Novo' : d.idade_do_imovel === 1 ? '1 ano' : d.idade_do_imovel + ' anos';
+  $('preco').textContent = $('preco-movel').textContent = fora ? 'Sem estimativa' : mil(p);
+  $('faixa').innerHTML = fora ? '' : `Faixa provável: <b>${mil(Math.max(0,p-MODELO.margem80))} a ${mil(p+MODELO.margem80)}</b>`;
+  $('m2').innerHTML = fora ? '' : `<b>${reais(p/d.area_m2)}</b> por m²`;
+  $('alerta').hidden = !fora;
+  desenhar(d);
+
+  const mediaBairro = MODELO.precoMedio - MODELO.base - Object.entries(MODELO.coef).reduce((s,[k,c])=>s+c*MODELO.media[k],0);
+  const rotulos = {area_m2:'Área', quartos:'Quartos', banheiros:'Banheiros', garagem:'Vagas', idade_do_imovel:'Idade', seguranca:'Segurança'};
+  const fatores = Object.entries(MODELO.coef).map(([k,c]) => [rotulos[k], c*(d[k]-MODELO.media[k])]);
+  fatores.push(['Bairro', MODELO.bairros[d.bairro] - mediaBairro]);
+  fatores.sort((a,b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const maior = Math.max(...fatores.map(f=>Math.abs(f[1])), 1);
+  $('ref').textContent = `Comparado ao imóvel médio da base, de ${mil(MODELO.precoMedio)}.`;
+  $('fatores').innerHTML = fatores.map(([n,v]) => {
+    const t = Math.abs(v)/maior*50, cls = v>=0?'mais':'menos';
+    return `<li class="fator"><span>${n}</span><span class="trilho" aria-hidden="true"><i style="left:${v>=0?50:50-t}%;width:${t}%;background:var(--${v>=0?'sobe':'desce'})"></i></span><span class="num ${Math.abs(v)<500?'':cls}">${Math.abs(v)<500?'':v>0?'+ ':'− '}${mil(Math.abs(v))}</span></li>`;
+  }).join('');
+
+  const lista = nomes.map(n => [n, prever({...d,bairro:n})]).sort((a,b)=>b[1]-a[1]);
+  const teto = Math.max(lista[0][1], 1), foco = document.activeElement?.dataset?.bairro;
+  $('comparar').innerHTML = lista.map(([n,v]) =>
+    `<li><button type="button" class="bairro" data-bairro="${n}" aria-pressed="${n===d.bairro}"><span><span>${n}</span><span>${v<MODELO.precoMinimo?'Sem estimativa':mil(v)}</span></span><i style="width:${Math.max(0,v)/teto*100}%"></i></button></li>`).join('');
+  if(foco) document.querySelector(`[data-bairro="${foco}"]`)?.focus();
+}
+
+$('form').addEventListener('input', atualizar);
+$('comparar').addEventListener('click', e => {
+  const b = e.target.closest('[data-bairro]'); if(!b) return;
+  $('bairro-'+b.dataset.bairro) && ($('bairro-'+b.dataset.bairro).checked = true); atualizar();
+});
+$('qualidade').textContent = `Modelo de regressão linear treinado com ${MODELO.n.toLocaleString('pt-BR')} imóveis sintéticos. Em imóveis que não viu no treino, erra em média ${mil(MODELO.erroMedio)}. A faixa provável cobre 8 em cada 10 casos.`;
+new IntersectionObserver(([e]) => $('barra').classList.toggle('oculta', e.isIntersecting), {threshold:.1})
+  .observe(document.querySelector('.preco'));
+atualizar();
+</script>
+</body>
+</html>
